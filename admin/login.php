@@ -2,13 +2,21 @@
 session_start();
 $config = require __DIR__ . '/../config/config.php';
 
+$adminBasePath = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\');
+$dashboardUrl = ($adminBasePath !== '' ? $adminBasePath : '.') . '/dashboard.php';
+
+if (!empty($_SESSION['admin'])) {
+    header('Location: ' . $dashboardUrl);
+    exit;
+}
+
 if ($_POST) {
     if (
         $_POST['username'] === $config['admin']['username'] &&
         password_verify($_POST['password'], $config['admin']['password'])
     ) {
         $_SESSION['admin'] = true;
-        header('Location: dashboard.php');
+        header('Location: ' . $dashboardUrl);
         exit;
     }
     $error = "Invalid login";

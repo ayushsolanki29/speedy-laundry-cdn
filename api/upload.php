@@ -49,10 +49,19 @@ if (!is_dir($dir)) mkdir($dir, 0777, true);
 $name = uniqid() . '.' . $ext;
 $path = $dir . $name;
 
-if ($type === 'image') {
-    ImageCompressor::compress($file['tmp_name'], $path);
+if ($type === 'image' && $ext !== 'svg') {
+    $compressed = ImageCompressor::compress($file['tmp_name'], $path);
+    if (!$compressed) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Unsupported image format']);
+        exit;
+    }
 } else {
-    move_uploaded_file($file['tmp_name'], $path);
+    if (!move_uploaded_file($file['tmp_name'], $path)) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Upload failed']);
+        exit;
+    }
 }
 
 $url = $config['base_url'] . '/uploads/' . $type . 's/' . $name;

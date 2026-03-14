@@ -3,6 +3,16 @@ require_once __DIR__ . '/../lib/Auth.php';
 Auth::checkAdmin();
 
 $config = require __DIR__ . '/../config/config.php';
+
+$toUpperExt = static function (string $ext): string {
+    return strtoupper($ext);
+};
+$supportedImages = array_map($toUpperExt, $config['allowed']['image'] ?? []);
+$supportedVideos = array_map($toUpperExt, $config['allowed']['video'] ?? []);
+$maxSizeMb = (int) round(($config['max_size'] ?? 0) / 1024 / 1024);
+
+$imageAccept = '.' . implode(',.', $config['allowed']['image'] ?? []);
+$videoAccept = '.' . implode(',.', $config['allowed']['video'] ?? []);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -144,9 +154,14 @@ $config = require __DIR__ . '/../config/config.php';
                             <label class="block text-sm font-medium text-white/80 mb-2">Choose File</label>
                             <div class="relative">
                                 <input type="file" id="fileInput" name="file" required 
+                                       accept="<?= htmlspecialchars($imageAccept) ?>"
                                        class="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/20 file:text-primary hover:file:bg-primary/30 focus:ring-2 focus:ring-primary/50 focus:border-primary/30">
                             </div>
-                            <p class="mt-2 text-sm text-white/50">Supported: Images (JPG, PNG, WebP) | Videos (MP4, WebM) | Max size: 200MB</p>
+                            <p class="mt-2 text-sm text-white/50">
+                                Supported: Images (<?= htmlspecialchars(implode(', ', $supportedImages)) ?>) |
+                                Videos (<?= htmlspecialchars(implode(', ', $supportedVideos)) ?>) |
+                                Max size: <?= $maxSizeMb ?>MB
+                            </p>
                         </div>
                         
                         <button type="submit" class="w-full bg-primary text-white py-3 px-6 rounded-xl font-medium hover:bg-primary/90 transition-all duration-200 flex items-center justify-center space-x-2">
@@ -539,6 +554,12 @@ if ($data['success']) {
         }
 
         // File Type Selection (Badges)
+        const fileInput = document.getElementById('fileInput');
+        const acceptsByType = {
+            image: <?= json_encode($imageAccept) ?>,
+            video: <?= json_encode($videoAccept) ?>,
+        };
+
         document.querySelectorAll('.file-type-btn').forEach(button => {
             button.addEventListener('click', function() {
                 document.querySelectorAll('.file-type-btn').forEach(btn => {
@@ -548,6 +569,7 @@ if ($data['success']) {
                 this.classList.remove('border-white/20', 'text-white/70', 'hover:bg-white/5');
                 this.classList.add('border-primary', 'bg-primary/10', 'text-primary');
                 document.getElementById('fileType').value = this.dataset.type;
+                fileInput.setAttribute('accept', acceptsByType[this.dataset.type] || '');
             });
         });
 
